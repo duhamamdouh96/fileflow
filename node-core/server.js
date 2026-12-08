@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const { Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { FileProcessor } = require('./file-processor');
+const { monitorEventLoopDelay } = require('node:perf_hooks');
 
 const PORT = 3000;
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -13,6 +14,30 @@ const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB ?? 2048) * 1024 * 1024
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });          // create the folder if it doesn't exist
 
 class PayloadTooLargeError extends Error {}
+
+// Measure how late the event loop runs
+const loopDelay = monitorEventLoopDelay({ resolution: 20 });
+loopDelay.enable();
+setInterval(() => {
+  const maxMs = Math.round(loopDelay.max / 1e6);            // nanoseconds → milliseconds
+  const p99Ms = Math.round(loopDelay.percentile(99) / 1e6);
+  console.log(`event loop delay: max ${maxMs} ms, p99 ${p99Ms} ms`);
+  loopDelay.reset();
+}, 5000).unref();                                            // unref: don't keep the process alive just for this
+
+// Simulates CPU-heavy work: keeps the thread busy for `ms` milliseconds
+function busyFor(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {}                                // nothing else can run during this loop
+}
+
+// The same total work, in small slices, letting other requests run in between
+async function busyInSlices(totalMs, sliceMs = 50) {
+  for (let doneMs = 0; doneMs < totalMs; doneMs += sliceMs) {
+    busyFor(sliceMs);
+    await new Promise((resolve) => setImmediate(resolve));   // give the event loop a turn
+  }
+}
 
 const uploadStatuses = new Map();                        // id → { status, percent, result?, error? }
 
@@ -101,17 +126,27 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && url.pathname === '/health') {
-      return sendJson(res, 200, { status: 'ok' });
+        return sendJson(res, 200, { status: 'ok' });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/block') {
+        busyFor(5000);                                         // ❌ blocks EVERYONE for 5 seconds
+        return sendJson(res, 200, { done: 'blocking' });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/block-sliced') {
+        await busyInSlices(5000);                              // ✅ same work, others can still be served
+        return sendJson(res, 200, { done: 'sliced' });
     }
 
     if (req.method === 'POST' && url.pathname === '/upload') {
-      return await handleUpload(req, res);
+        return await handleUpload(req, res);
     }
 
     // /uploads/<uuid> only: the strict pattern also blocks paths like /uploads/../../etc/passwd
     const match = url.pathname.match(/^\/uploads\/([0-9a-f-]{36})$/);
     if (req.method === 'GET' && match) {
-      return await handleDownload(res, match[1]);
+        return await handleDownload(res, match[1]);
     }
 
     const statusMatch = url.pathname.match(/^\/uploads\/([0-9a-f-]{36})\/status$/);
