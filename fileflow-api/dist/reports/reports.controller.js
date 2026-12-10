@@ -8,25 +8,25 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service.js';
-let AppController = class AppController {
-    appService;
-    constructor(appService) {
-        this.appService = appService;
+import { ReportsService } from './reports.service.js';
+let ReportsController = class ReportsController {
+    reportsService;
+    constructor(reportsService) {
+        this.reportsService = reportsService;
     }
-    getHello() {
-        return this.appService.getHello();
+    getSummary() {
+        return this.reportsService.getSummary();
     }
 };
 __decorate([
-    Get(),
+    Get('summary'),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
-    __metadata("design:returntype", String)
-], AppController.prototype, "getHello", null);
-AppController = __decorate([
-    Controller(),
-    __metadata("design:paramtypes", [AppService])
-], AppController);
-export { AppController };
-//# sourceMappingURL=app.controller.js.map
+    __metadata("design:returntype", void 0)
+], ReportsController.prototype, "getSummary", null);
+ReportsController = __decorate([
+    Controller('reports'),
+    __metadata("design:paramtypes", [ReportsService])
+], ReportsController);
+export { ReportsController };
+//# sourceMappingURL=reports.controller.js.map
