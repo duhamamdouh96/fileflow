@@ -1,9 +1,9 @@
-import { UploadsService } from '../uploads/uploads.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 export declare class ReportsService {
-    private readonly uploadsService;
-    constructor(uploadsService: UploadsService);
-    getSummary(): {
+    private readonly prisma;
+    constructor(prisma: PrismaService);
+    getSummary(): Promise<{
         totalUploads: number;
         pending: number;
-    };
+    }>;
 }

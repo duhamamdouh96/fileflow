@@ -5,10 +5,33 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { UsersModule } from '../users/users.module.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 let AuthModule = class AuthModule {
 };
 AuthModule = __decorate([
-    Module({})
+    Module({
+        imports: [
+            UsersModule,
+            JwtModule.registerAsync({
+                global: true,
+                inject: [ConfigService],
+                useFactory: (config) => ({
+                    secret: config.getOrThrow('JWT_SECRET'),
+                }),
+            }),
+        ],
+        controllers: [AuthController],
+        providers: [
+            AuthService,
+            { provide: APP_GUARD, useClass: JwtAuthGuard },
+        ],
+    })
 ], AuthModule);
 export { AuthModule };
 //# sourceMappingURL=auth.module.js.map

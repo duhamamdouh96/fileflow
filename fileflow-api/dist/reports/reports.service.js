@@ -8,23 +8,23 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { Injectable } from '@nestjs/common';
-import { UploadsService } from '../uploads/uploads.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 let ReportsService = class ReportsService {
-    uploadsService;
-    constructor(uploadsService) {
-        this.uploadsService = uploadsService;
+    prisma;
+    constructor(prisma) {
+        this.prisma = prisma;
     }
-    getSummary() {
-        const uploads = this.uploadsService.findAll();
-        return {
-            totalUploads: uploads.length,
-            pending: uploads.filter((upload) => upload.status === 'PENDING').length,
-        };
+    async getSummary() {
+        const [totalUploads, pending] = await Promise.all([
+            this.prisma.upload.count(),
+            this.prisma.upload.count({ where: { status: "PENDING" } })
+        ]);
+        return { totalUploads, pending };
     }
 };
 ReportsService = __decorate([
     Injectable(),
-    __metadata("design:paramtypes", [UploadsService])
+    __metadata("design:paramtypes", [PrismaService])
 ], ReportsService);
 export { ReportsService };
 //# sourceMappingURL=reports.service.js.map

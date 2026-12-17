@@ -1,30 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-
-export interface Upload {
-  id: string;
-  fileName: string;
-  status: 'PENDING' | 'PROCESSING' | 'DONE' | 'FAILED';
-  createdAt: Date;
-}
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class UploadsService {
-  private readonly uploads: Upload[] = [];          // in memory for today; PostgreSQL on Day 10
+  constructor(private readonly prisma: PrismaService) {}
 
-  create(fileName: string): Upload {
-    const upload: Upload = { id: randomUUID(), fileName, status: 'PENDING', createdAt: new Date() };
-    this.uploads.push(upload);
-    return upload;
+  
+  create(fileName: string) {
+    return this.prisma.upload.create({ data: { fileName } });
   }
 
-  findAll(): Upload[] {
-    return this.uploads;
+  findAll() {
+    return this.prisma.upload.findMany({orderBy: { createdAt: 'desc'}});
   }
 
-  findOne(id: string): Upload {
-    const upload = this.uploads.find((item) => item.id === id);
-    if (!upload) throw new NotFoundException(`Upload ${id} not found`);   // NestJS turns this into a 404
+  async findOne(id: string) {
+    const upload = await this.prisma.upload.findUnique({ where: {id} });
+    if (!upload) throw new NotFoundException(`Upload ${id} not found`);
     return upload;
   }
 }

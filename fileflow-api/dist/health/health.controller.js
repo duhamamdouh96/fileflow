@@ -8,6 +8,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '../auth/decorators/public.decorator.js';
 let HealthController = class HealthController {
     check() {
         return { status: 'ok' };
@@ -20,6 +21,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], HealthController.prototype, "check", null);
 HealthController = __decorate([
+    Public(),
     Controller('health')
 ], HealthController);
 export { HealthController };

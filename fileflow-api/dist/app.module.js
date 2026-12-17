@@ -10,11 +10,19 @@ import { ReportsModule } from './reports/reports.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { HealthController } from './health/health.controller.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ConfigModule } from '@nestjs/config';
 let AppModule = class AppModule {
 };
 AppModule = __decorate([
     Module({
-        imports: [UploadsModule, ReportsModule, UsersModule, AuthModule],
+        imports: [
+            ConfigModule.forRoot({ isGlobal: true }),
+            UploadsModule,
+            ReportsModule,
+            UsersModule,
+            AuthModule, PrismaModule
+        ],
         controllers: [HealthController],
     })
 ], AppModule);

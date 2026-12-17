@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { UploadsService } from '../uploads/uploads.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly uploadsService: UploadsService) {}   // a service from ANOTHER module
+  constructor(private readonly prisma: PrismaService) {}
 
-  getSummary() {
-    const uploads = this.uploadsService.findAll();
-    return {
-      totalUploads: uploads.length,
-      pending: uploads.filter((upload) => upload.status === 'PENDING').length,
-    };
+  async getSummary() {
+    const [totalUploads, pending] = await Promise.all([
+      this.prisma.upload.count(),
+      this.prisma.upload.count({ where: { status: "PENDING" }})
+    ]);
+
+    return {totalUploads, pending};
   }
 }
